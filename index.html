@@ -1,0 +1,794 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0F1419" />
+  <meta name="description" content="Monitor Forestal SIV — Monitoreo de focos de calor NASA FIRMS, radar de lluvia y meteorología para San Ignacio de Velasco, Bolivia." />
+  <title>Monitor Forestal SIV — San Ignacio de Velasco</title>
+
+  <!-- Telegram Mini App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <!-- Tipografía legible -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Estilos propios -->
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- BARRA SUPERIOR FIJA -->
+    <header class="topbar">
+      <div class="topbar-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2c.5 4.5-3.5 6.5-3.5 10.5A3.5 3.5 0 0 0 12 16a3.5 3.5 0 0 0 3.5-3.5C15.5 9 13 7 12 2Z" />
+            <path d="M8.5 14.5C7 15.5 6 17 6 19a6 6 0 0 0 12 0c0-2-1-3.5-2.5-4.5" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1 class="brand-title">Monitor Forestal SIV</h1>
+          <p class="brand-subtitle">San Ignacio de Velasco, Bolivia</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="btn-refresh" class="btn-icon btn-refresh" type="button" title="Actualizar datos" aria-label="Actualizar datos">
+          <svg class="icon-refresh" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36" />
+            <polyline points="21 3 21 9 15 9" />
+          </svg>
+          <span class="btn-label">Actualizar</span>
+        </button>
+
+        <button id="btn-topbar-locate" class="btn-icon" type="button" title="Usar mi ubicación GPS" aria-label="Usar mi ubicación GPS">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+            <circle cx="12" cy="12" r="8" />
+          </svg>
+        </button>
+
+        <button id="btn-settings" class="btn-icon" type="button" title="Menú y configuración de API Keys" aria-label="Menú y configuración de claves API">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3" />
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" />
+          </svg>
+          <span id="settings-dot" class="status-dot hidden" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="main-content">
+      <!-- FRANJA DE ESTADO ACTUAL -->
+      <section class="status-strip" aria-label="Estado meteorológico actual">
+        <div class="status-metrics">
+          <div class="status-chip status-chip-temp">
+            <span class="chip-icon chip-amber" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z" />
+              </svg>
+            </span>
+            <span class="chip-label">Temp. (Máx / Mín)</span>
+            <strong id="cur-temp" class="chip-value">-- °C (--° / --°)</strong>
+          </div>
+
+          <div class="status-chip">
+            <span class="chip-icon chip-cyan" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+              </svg>
+            </span>
+            <span class="chip-label">Precip.</span>
+            <strong id="cur-precip" class="chip-value">-- mm</strong>
+          </div>
+
+          <div class="status-chip">
+            <span class="chip-icon chip-amber" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9.59 4.59A2 2 0 1 1 11 8H2" />
+                <path d="M12.59 19.41A2 2 0 1 0 14 16H2" />
+                <path d="M17.73 7.73A2.5 2.5 0 1 1 19.5 12H2" />
+              </svg>
+            </span>
+            <span class="chip-label">Viento</span>
+            <strong id="cur-wind" class="chip-value">-- km/h --</strong>
+          </div>
+        </div>
+
+        <div class="status-meta">
+          <span id="last-updated" class="meta-time">Sin actualizar</span>
+          <span id="active-point-badge" class="meta-point">Ref.: SIV centro</span>
+        </div>
+      </section>
+
+      <!-- AVISOS DINÁMICOS -->
+      <div id="alert-stack" class="alert-stack" aria-live="polite"></div>
+
+      <!-- SELECTOR DE ÁMBITO (DUAL) + CONTADOR DINÁMICO DEBAJO -->
+      <section class="controls-panel" aria-label="Controles de ámbito y filtros">
+        <div class="scope-stack">
+          <div class="segmented scope-segmented" role="group" aria-label="Ámbito espacial">
+            <button id="scope-ae" class="seg-btn active" type="button" data-scope="ae">
+              Límite Municipal (AE)
+            </button>
+            <button id="scope-bbox" class="seg-btn" type="button" data-scope="bbox">
+              Bounding Box (BBOX)
+            </button>
+          </div>
+
+          <!-- Contador dinámico justo debajo del selector -->
+          <div class="kpi-bar" aria-live="polite">
+            <span class="kpi-pill kpi-fire" title="Focos visibles según ámbito, confiabilidad, severidad y días activos">
+              <span class="kpi-dot"></span>
+              <strong id="kpi-count">0</strong> focos
+            </span>
+            <span class="kpi-pill kpi-meta" id="kpi-summary-pill">
+              AE · Conf. &ge;0% · Hoy
+            </span>
+            <span class="kpi-pill kpi-sub" id="kpi-outside-wrap" style="display:none;" title="Focos en riesgo perimetral fuera del límite municipal">
+              <strong id="kpi-outside">0</strong> perimetrales
+            </span>
+          </div>
+        </div>
+
+        <div class="controls-grid">
+          <!-- Filtro de confiabilidad -->
+          <div class="control-group">
+            <label for="confidence-select" class="control-label">Confiabilidad mín.</label>
+            <select id="confidence-select" class="select-dark">
+              <option value="0">Todos (0%+)</option>
+              <option value="30">&ge; 30%</option>
+              <option value="50">&ge; 50%</option>
+              <option value="75">&ge; 75%</option>
+              <option value="90">&ge; 90%</option>
+            </select>
+          </div>
+
+          <!-- Modo de color de focos -->
+          <div class="control-group">
+            <span class="control-label">Coloreado focos</span>
+            <div class="segmented segmented-compact" role="group" aria-label="Coloreado de focos de calor">
+              <button id="color-temp" class="seg-btn active" type="button" data-color="temp">
+                Temp. (°C)
+              </button>
+              <button id="color-frp" class="seg-btn" type="button" data-color="frp">
+                Potencia (MW)
+              </button>
+            </div>
+          </div>
+
+          <!-- Botones de ubicación / buffers -->
+          <div class="control-actions">
+            <button id="btn-locate" class="btn-chip" type="button" title="Usar mi ubicación GPS">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3" />
+                <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                <circle cx="12" cy="12" r="8" />
+              </svg>
+              <span>Mi Ubicación</span>
+            </button>
+
+            <button id="btn-pin-mode" class="btn-chip" type="button" title="Tocar el mapa para fijar un punto de análisis">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0Z" />
+                <circle cx="12" cy="10" r="3" />
+              </svg>
+              <span>Fijar Punto</span>
+            </button>
+
+            <button id="btn-buffers" class="btn-chip active" type="button" title="Mostrar u ocultar buffers referenciales de temperatura">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" stroke-dasharray="3 3" />
+                <circle cx="12" cy="12" r="4" />
+              </svg>
+              <span>Buffers</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- MAPA INTERACTIVO -->
+      <section class="map-card" aria-label="Mapa interactivo de monitoreo">
+        <div class="map-toolbar">
+          <div class="radar-controls">
+            <span class="toolbar-label">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="12 2 2 7 12 12 22 7 12 2" />
+                <polyline points="2 17 12 22 22 17" />
+                <polyline points="2 12 12 17 22 12" />
+              </svg>
+              Lluvia
+            </span>
+
+            <label class="toggle-mini" title="Activar capa de radar RainViewer">
+              <input id="toggle-rainviewer" type="checkbox" checked />
+              <span>RainViewer</span>
+            </label>
+
+            <label id="owm-toggle-wrap" class="toggle-mini disabled" title="Requiere OpenWeatherMap API Key en configuración">
+              <input id="toggle-owm" type="checkbox" disabled />
+              <span>OWM</span>
+            </label>
+
+            <div class="slider-inline">
+              <label for="radar-opacity" class="sr-only">Opacidad de lluvia</label>
+              <input id="radar-opacity" type="range" min="0" max="100" step="5" value="60" />
+              <span id="radar-opacity-val" class="mono-val">60%</span>
+            </div>
+          </div>
+
+          <div id="radar-time-label" class="radar-timestamp">Radar: cargando…</div>
+        </div>
+
+        <div class="map-wrapper">
+          <div id="map" role="application" aria-label="Mapa de San Ignacio de Velasco"></div>
+
+          <!-- Banner cuando está activo el modo Fijar Punto -->
+          <div id="pin-banner" class="pin-banner hidden">
+            Toca cualquier lugar del mapa para fijar Punto A ·
+            <button id="btn-cancel-pin" type="button">Cancelar</button>
+          </div>
+
+          <!-- Leyenda flotante compacta de Radar (esquina inferior izquierda) -->
+          <div class="radar-legend" aria-label="Leyenda de radar RainViewer">
+            <div class="radar-legend-title">RADAR (RAINVIEWER)</div>
+            <div class="radar-gradient-bar" role="presentation"></div>
+            <div class="radar-legend-labels">
+              <span>Ligera</span>
+              <span>Mod.</span>
+              <span>Fuerte</span>
+              <span>Intensa</span>
+            </div>
+          </div>
+
+          <!-- Leyenda flotante compacta de focos (esquina inferior derecha) -->
+          <div id="fire-legend" class="fire-legend" aria-label="Escala de focos de calor">
+            <div id="fire-legend-title" class="fire-legend-title">TEMP. BRILLO (°C)</div>
+            <div id="fire-legend-bar" class="fire-gradient-temp"></div>
+            <div id="fire-legend-labels" class="fire-legend-labels">
+              <span>&lt;35°</span>
+              <span>50°</span>
+              <span>70°</span>
+              <span>&gt;90°</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- BARRA COMPACTA DE RUTA GOOGLE MAPS (PUNTO A -> PUNTO B) -->
+        <div class="route-bar" aria-label="Ruta hacia Google Maps desde Punto A a Punto B">
+          <div class="route-points">
+            <div class="route-point">
+              <span class="route-badge route-badge-a" aria-hidden="true">A</span>
+              <div class="route-point-info">
+                <span class="route-label">Origen (GPS o punto fijado)</span>
+                <strong id="route-a-label" class="route-value">SIV centro (-16.3736, -60.9600)</strong>
+              </div>
+              <div class="route-a-actions">
+                <button id="btn-route-gps" class="btn-mini" type="button" title="Usar GPS como Punto A">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="3" />
+                    <path d="M12 2v3M12 19v3M2 12h3M19 12h3" />
+                  </svg>
+                  GPS
+                </button>
+                <button id="btn-route-pin" class="btn-mini" type="button" title="Fijar Punto A tocando el mapa">
+                  <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0Z" />
+                    <circle cx="12" cy="10" r="3" />
+                  </svg>
+                  Mapa
+                </button>
+              </div>
+            </div>
+
+            <div class="route-arrow" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </div>
+
+            <div class="route-point">
+              <span class="route-badge route-badge-b" aria-hidden="true">B</span>
+              <div class="route-point-info">
+                <span class="route-label">Destino (foco seleccionado)</span>
+                <strong id="route-b-label" class="route-value route-empty">Toca un foco en el mapa</strong>
+              </div>
+              <button id="btn-route-clear-b" class="btn-mini hidden" type="button" title="Quitar destino seleccionado" aria-label="Quitar destino">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="route-cta">
+            <div class="route-distance" title="Distancia aproximada en línea recta">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 6H3M21 12H3M21 18H3" opacity="0.25" />
+                <circle cx="5" cy="18" r="2" />
+                <circle cx="19" cy="6" r="2" />
+                <path d="M7 18c4 0 4-12 10-12" />
+              </svg>
+              <strong id="route-distance-val">-- km</strong>
+            </div>
+            <button id="btn-open-gmaps" class="btn-gmaps" type="button" disabled>
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="3 11 22 2 13 21 11 13 3 11" />
+              </svg>
+              <span>Abrir en Google Maps</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- REPRODUCTOR TEMPORAL 24 H + ARCO SOLAR DINÁMICO -->
+        <div class="time-player" aria-label="Reproductor temporal de últimas 24 h en BOT">
+          <div class="player-main-row">
+            <button id="btn-play" class="btn-play" type="button" title="Reproducir o pausar evolución horaria" aria-label="Reproducir evolución horaria">
+              <svg id="icon-play" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <polygon points="6 4 20 12 6 20 6 4" />
+              </svg>
+              <svg id="icon-pause" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
+                <rect x="6" y="4" width="4" height="16" />
+                <rect x="14" y="4" width="4" height="16" />
+              </svg>
+            </button>
+
+            <div class="player-track">
+              <div class="player-header">
+                <span class="player-label" id="player-window-label">Ventana 24 h (ceil BOT)</span>
+                <div class="player-right">
+                  <strong id="player-hour-label" class="player-hour">Días activos</strong>
+                  <button id="btn-player-all" class="btn-text-mini active" type="button">Salir 24 h</button>
+                </div>
+              </div>
+              <input id="time-slider" class="time-slider" type="range" min="0" max="24" step="1" value="24" aria-label="Paso horario últimas 24 h en BOT" />
+              <div class="player-ticks" aria-hidden="true">
+                <span id="tick-0">--:-- ayer</span>
+                <span id="tick-6">--:--</span>
+                <span id="tick-12">--:--</span>
+                <span id="tick-18">--:--</span>
+                <span id="tick-24">--:-- hoy</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Arco / franja SVG de salida, cúspide y puesta de sol sincronizado -->
+          <div class="solar-strip" aria-label="Arco solar sincronizado con la hora activa">
+            <div class="solar-meta">
+              <span class="solar-phase-wrap">
+                <svg id="solar-phase-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="4" />
+                  <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+                </svg>
+                <span id="solar-phase-label">Ciclo solar</span>
+              </span>
+              <span id="solar-source-label" class="solar-source">Open-Meteo</span>
+            </div>
+            <svg id="solar-arc-svg" class="solar-arc-svg" viewBox="0 0 360 72" role="img" aria-label="Posición del sol respecto a salida, cúspide y puesta"></svg>
+          </div>
+        </div>
+      </section>
+
+      <!-- FILTROS DE SEVERIDAD Y DÍAS ACUMULATIVOS (DEBAJO DEL MAPA) -->
+      <section class="filters-card" aria-label="Filtros de severidad y rango temporal acumulativo">
+        <div class="filter-block">
+          <div class="filter-block-head">
+            <span class="control-label">Severidad (°C brillo)</span>
+            <span class="filter-hint">Toggles independientes</span>
+          </div>
+          <div class="filter-pills" role="group" aria-label="Filtro de severidad">
+            <button type="button" class="sev-pill sev-low active" data-sev="low" aria-pressed="true">
+              <span class="sev-dot"></span> Bajo <small>&lt;35°</small>
+            </button>
+            <button type="button" class="sev-pill sev-mod active" data-sev="mod" aria-pressed="true">
+              <span class="sev-dot"></span> Moderado <small>35–50°</small>
+            </button>
+            <button type="button" class="sev-pill sev-high active" data-sev="high" aria-pressed="true">
+              <span class="sev-dot"></span> Alto <small>50–70°</small>
+            </button>
+            <button type="button" class="sev-pill sev-ext active" data-sev="ext" aria-pressed="true">
+              <span class="sev-dot"></span> Extremo <small>&gt;70°</small>
+            </button>
+            <button type="button" id="btn-sev-all" class="sev-pill sev-all active" aria-pressed="true">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="20 6 9 17 4 12" />
+              </svg>
+              Todos
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-block">
+          <div class="filter-block-head">
+            <span class="control-label">Rango temporal (BOT)</span>
+            <span class="filter-hint">Acumulativo por día</span>
+          </div>
+          <div class="filter-pills" role="group" aria-label="Filtro de días acumulativos">
+            <button type="button" class="day-pill active" data-day="0" aria-pressed="true">
+              Hoy
+            </button>
+            <button type="button" class="day-pill" data-day="-1" aria-pressed="false">
+              Ayer (D-1)
+            </button>
+            <button type="button" class="day-pill" data-day="-2" aria-pressed="false">
+              D-2
+            </button>
+            <button type="button" class="day-pill" data-day="-3" aria-pressed="false">
+              D-3
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- GRÁFICA XY DE 7 DÍAS -->
+      <section class="panel-card" aria-label="Gráfica de 7 días de focos y precipitación">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Tendencia 7 días: Focos vs. Precipitación</h2>
+            <p class="panel-subtitle">Sincronizada con el ámbito, confiabilidad y severidad activos (fechas en BOT)</p>
+          </div>
+          <div class="chart-badges">
+            <span class="legend-tag"><i class="swatch swatch-orange"></i> Focos (D-3 a Hoy)</span>
+            <span class="legend-tag"><i class="swatch swatch-cyan"></i> Precipitación (mm)</span>
+          </div>
+        </div>
+
+        <div class="chart-box">
+          <canvas id="trend-chart"></canvas>
+        </div>
+
+        <p class="method-note">
+          <strong>Nota metodológica:</strong> El conteo de <em>Hoy (parcial)</em> corresponde al día en curso y puede incrementarse con nuevas pasadas satelitales. Ausencias o retrasos temporales no implican necesariamente ausencia de fuego: dependen de la latencia de distribución <code>NRT</code> / <code>Ultra Real-Time</code> de NASA FIRMS, nubosidad densa y cobertura de las órbitas de VIIRS/MODIS. No se proyectan focos en días futuros (<code>D+1</code> a <code>D+3</code>).
+        </p>
+      </section>
+
+      <!-- TABLAS ANALÍTICAS -->
+      <section class="tables-grid" aria-label="Tablas resumen de focos de calor">
+        <div class="panel-card">
+          <div class="panel-head compact">
+            <h2 class="panel-title">Distribución Horaria (Últimas 24h)</h2>
+            <span class="panel-tag">BOT</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Franja horaria</th>
+                  <th class="num">Focos</th>
+                  <th class="num">%</th>
+                </tr>
+              </thead>
+              <tbody id="table-hourly-body">
+                <tr><td colspan="3" class="empty-cell">Sin datos de focos aún.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="panel-card">
+          <div class="panel-head compact severity-head">
+            <h2 class="panel-title" id="severity-table-title">Intensidad Térmica (°C)</h2>
+            <div class="segmented segmented-mini" role="group" aria-label="Cambiar métrica de tabla de severidad">
+              <button id="sev-table-temp" class="seg-btn active" type="button" data-metric="temp">°C</button>
+              <button id="sev-table-frp" class="seg-btn" type="button" data-metric="frp">MW</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th id="severity-col-range">Rango (°C)</th>
+                  <th class="num">Focos</th>
+                  <th>Nivel</th>
+                </tr>
+              </thead>
+              <tbody id="table-intensity-body">
+                <tr><td colspan="3" class="empty-cell">Sin datos de focos aún.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- PANEL METEOROLÓGICO SI + REGLA 30-30-30 -->
+      <section class="panel-card" aria-label="Condiciones meteorológicas y análisis Regla 30-30-30">
+        <div class="panel-head">
+          <div>
+            <h2 class="panel-title">Panel Meteorológico (SI)</h2>
+            <p class="panel-subtitle" id="weather-coords-label">Punto de análisis: -16.3736, -60.9600 · Open-Meteo</p>
+          </div>
+          <span class="panel-tag panel-tag-cyan">En vivo</span>
+        </div>
+
+        <div class="weather-grid">
+          <div class="wx-card">
+            <div class="wx-head">
+              <svg class="wx-icon icon-amber" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M9.59 4.59A2 2 0 1 1 11 8H2" />
+                <path d="M12.59 19.41A2 2 0 1 0 14 16H2" />
+                <path d="M17.73 7.73A2.5 2.5 0 1 1 19.5 12H2" />
+              </svg>
+              <span class="wx-label">Ráfagas Máximas</span>
+            </div>
+            <strong id="wx-gusts" class="wx-value">-- km/h</strong>
+            <span id="wx-gusts-sub" class="wx-sub">Actual / máx. día</span>
+          </div>
+
+          <div class="wx-card">
+            <div class="wx-head">
+              <svg class="wx-icon icon-cyan" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+              </svg>
+              <span class="wx-label">Humedad Relativa</span>
+            </div>
+            <strong id="wx-humidity" class="wx-value">-- %</strong>
+            <span class="wx-sub">A 2 m sobre el suelo</span>
+          </div>
+
+          <div class="wx-card">
+            <div class="wx-head">
+              <svg class="wx-icon icon-orange" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z" />
+              </svg>
+              <span class="wx-label">Temp. Máx / Mín</span>
+            </div>
+            <strong id="wx-temp-range" class="wx-value">--° / --°</strong>
+            <span class="wx-sub">Extremos del día (°C)</span>
+          </div>
+
+          <div class="wx-card">
+            <div class="wx-head">
+              <svg class="wx-icon icon-slate" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2a10 10 0 1 0 10 10" />
+                <path d="M12 12l4-4" />
+                <circle cx="12" cy="12" r="2" />
+              </svg>
+              <span class="wx-label">Presión</span>
+            </div>
+            <strong id="wx-pressure" class="wx-value">-- hPa</strong>
+            <span class="wx-sub">Nivel superficie</span>
+          </div>
+
+          <div class="wx-card">
+            <div class="wx-head">
+              <svg class="wx-icon icon-cyan" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+              <span class="wx-label">Visibilidad</span>
+            </div>
+            <strong id="wx-visibility" class="wx-value">-- km</strong>
+            <span class="wx-sub">Alcance horizontal</span>
+          </div>
+
+          <div class="wx-card">
+            <div class="wx-head">
+              <svg class="wx-icon icon-cyan" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242" />
+                <path d="M8 19v1M12 20v1M16 19v1" />
+              </svg>
+              <span class="wx-label">Prob. Precipitación</span>
+            </div>
+            <strong id="wx-precip-prob" class="wx-value">-- %</strong>
+            <span id="wx-precip-prob-sub" class="wx-sub">Hora actual / máx. día</span>
+          </div>
+
+          <div class="wx-card">
+            <div class="wx-head">
+              <svg class="wx-icon icon-slate" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M8 3l4 8 5-5 5 15H2L8 3z" />
+              </svg>
+              <span class="wx-label">Elevación</span>
+            </div>
+            <strong id="wx-elev" class="wx-value">-- m s.n.m.</strong>
+            <span class="wx-sub">Altura de referencia</span>
+          </div>
+
+          <div class="wx-card">
+            <div class="wx-head">
+              <svg class="wx-icon icon-amber" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="4" />
+                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2" />
+              </svg>
+              <span class="wx-label">Índice UV</span>
+            </div>
+            <strong id="wx-uv" class="wx-value">--</strong>
+            <span id="wx-uv-sub" class="wx-sub">Actual / máx. día</span>
+          </div>
+
+          <div class="wx-card">
+            <div class="wx-head">
+              <svg class="wx-icon icon-slate" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z" />
+              </svg>
+              <span class="wx-label">Nubosidad</span>
+            </div>
+            <strong id="wx-clouds" class="wx-value">-- %</strong>
+            <span class="wx-sub">Cobertura total</span>
+          </div>
+
+          <div class="wx-card">
+            <div class="wx-head">
+              <svg class="wx-icon icon-amber" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0" />
+              </svg>
+              <span class="wx-label">Amanecer</span>
+            </div>
+            <strong id="wx-sunrise" class="wx-value">--:-- BOT</strong>
+            <span class="wx-sub">Salida solar</span>
+          </div>
+
+          <div class="wx-card">
+            <div class="wx-head">
+              <svg class="wx-icon icon-orange" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 10V2M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M16 6l-4 4-4-4M16 18a4 4 0 0 0-8 0" />
+              </svg>
+              <span class="wx-label">Anochecer</span>
+            </div>
+            <strong id="wx-sunset" class="wx-value">--:-- BOT</strong>
+            <span class="wx-sub">Puesta solar</span>
+          </div>
+
+          <div class="wx-card">
+            <div class="wx-head">
+              <svg class="wx-icon icon-cyan" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" />
+              </svg>
+              <span class="wx-label">Calidad del Aire (AQI)</span>
+            </div>
+            <div class="aqi-row">
+              <strong id="wx-aqi" class="wx-value">--</strong>
+              <span id="wx-aqi-badge" class="badge-level lvl-neutral">--</span>
+            </div>
+            <span id="wx-aqi-sub" class="wx-sub">US AQI / PM2.5</span>
+          </div>
+
+          <!-- TARJETA FINAL: ANÁLISIS REGLA 30-30-30 -->
+          <div class="wx-card rule30-card">
+            <div class="rule30-head">
+              <div class="wx-head">
+                <svg class="wx-icon icon-orange" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                <span class="rule30-title">Análisis Regla 30-30-30</span>
+              </div>
+              <span id="rule30-badge" class="badge-level lvl-neutral">--</span>
+            </div>
+
+            <div class="rule30-grid">
+              <div id="rule30-temp" class="rule30-item">
+                <div class="rule30-item-top">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M14 14.76V3.5a2.5 2.5 0 0 0-5 0v11.26a4.5 4.5 0 1 0 5 0Z" />
+                  </svg>
+                  <span>Temp &gt; 30 °C</span>
+                </div>
+                <strong id="rule30-temp-val" class="rule30-val">-- °C</strong>
+                <span id="rule30-temp-state" class="rule30-state">Sin datos</span>
+              </div>
+
+              <div id="rule30-rh" class="rule30-item">
+                <div class="rule30-item-top">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z" />
+                  </svg>
+                  <span>Humedad &lt; 30 %</span>
+                </div>
+                <strong id="rule30-rh-val" class="rule30-val">-- %</strong>
+                <span id="rule30-rh-state" class="rule30-state">Sin datos</span>
+              </div>
+
+              <div id="rule30-wind" class="rule30-item">
+                <div class="rule30-item-top">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M9.59 4.59A2 2 0 1 1 11 8H2" />
+                    <path d="M12.59 19.41A2 2 0 1 0 14 16H2" />
+                    <path d="M17.73 7.73A2.5 2.5 0 1 1 19.5 12H2" />
+                  </svg>
+                  <span>Viento / Ráfagas &gt; 30 km/h</span>
+                </div>
+                <strong id="rule30-wind-val" class="rule30-val">-- km/h</strong>
+                <span id="rule30-wind-state" class="rule30-state">Sin datos</span>
+              </div>
+            </div>
+
+            <p id="rule30-summary" class="rule30-summary">
+              Evaluando condiciones simultáneas de propagación rápida para el punto seleccionado.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- PIE -->
+      <footer class="footer">
+        <p>
+          Fuentes: NASA FIRMS (VIIRS/MODIS NRT), Open-Meteo, RainViewer y Esri/OpenStreetMap/Google Tiles.
+          Los buffers circulares son <em>zonas de precaución referenciales</em> y no representan perímetros oficiales de incendio.
+        </p>
+      </footer>
+    </main>
+  </div>
+
+  <!-- MODAL DE CONFIGURACIÓN -->
+  <div id="settings-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="settings-title">Configuración de API Keys</h2>
+        <button id="btn-close-modal" class="btn-close" type="button" aria-label="Cerrar">&times;</button>
+      </div>
+
+      <p class="modal-desc">
+        Las claves se guardan únicamente en el almacenamiento local (<code>localStorage</code>) de tu navegador. Ninguna clave se incluye ni se envía fuera de las consultas directas a cada proveedor.
+      </p>
+
+      <form id="settings-form" class="modal-form" autocomplete="off">
+        <div class="form-field">
+          <label for="input-firms-key">FIRMS MAP_KEY <span class="req">Requerida para focos</span></label>
+          <div class="input-with-eye">
+            <input id="input-firms-key" type="password" placeholder="Ej.: a1b2c3d4e5f6..." spellcheck="false" />
+            <button type="button" class="btn-eye" data-toggle-pass="input-firms-key" aria-label="Mostrar u ocultar clave">Ver</button>
+          </div>
+          <small class="field-hint">
+            Obtén tu clave gratuita en
+            <a href="https://firms.modaps.eosdis.nasa.gov/api/map_key/" target="_blank" rel="noopener noreferrer">NASA FIRMS API</a>.
+          </small>
+        </div>
+
+        <div class="form-field">
+          <label for="input-owm-key">OpenWeatherMap API Key <span class="opt">Opcional</span></label>
+          <div class="input-with-eye">
+            <input id="input-owm-key" type="password" placeholder="Opcional, para capa de precipitación OWM" spellcheck="false" />
+            <button type="button" class="btn-eye" data-toggle-pass="input-owm-key" aria-label="Mostrar u ocultar clave">Ver</button>
+          </div>
+          <small class="field-hint">
+            Habilita la capa adicional de precipitación de OpenWeatherMap sobre el mapa.
+          </small>
+        </div>
+
+        <div class="modal-actions">
+          <button id="btn-clear-keys" class="btn-danger-ghost" type="button">Limpiar claves</button>
+          <div class="modal-actions-right">
+            <button id="btn-cancel-modal" class="btn-secondary" type="button">Cancelar</button>
+            <button type="submit" class="btn-primary">Guardar y actualizar</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <!-- Librerías por CDN -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+  <script src="https://cdn.jsdelivr.net/npm/@turf/turf@7/turf.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+
+  <!-- Lógica de la aplicación -->
+  <script src="./app.js"></script>
+</body>
+</html>
